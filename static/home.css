@@ -43,6 +43,20 @@
         flex-basis: 54px;
         width: 54px;
     }
+
+    .subs-user-row,
+    .admin-appeal-row {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .admin-user-actions,
+    .admin-user-actions .subs-user-form,
+    .admin-appeal-form {
+        width: 100%;
+        max-width: none;
+    }
 }
 
 @media (max-width: 600px) {
@@ -1501,7 +1515,10 @@ a:hover {
 }
 
 
-/* User bans and appeals */
+/****************************/
+/*  USER BANS AND APPEALS   */
+/****************************/
+
 .admin-user-actions {
     display: flex;
     flex-direction: column;
@@ -1514,6 +1531,13 @@ a:hover {
 .admin-user-actions .subs-user-form {
     width: 100%;
     max-width: none;
+}
+
+.admin-ban-label {
+    color: var(--lavender);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 2px;
 }
 
 .admin-ban-form {
@@ -1562,12 +1586,6 @@ a:hover {
     background: rgba(220, 90, 120, .08);
     border: 1px solid rgba(220, 90, 120, .3);
     border-radius: 8px;
-}
-
-.ban-status-label {
-    color: var(--rose);
-    font-size: 12px;
-    font-weight: 700;
 }
 
 .admin-ban-status p,
@@ -1624,10 +1642,18 @@ a:hover {
 }
 
 .ban-appeal-icon {
-    display: block;
+    display: flex;
     margin: 0 auto 14px;
     color: var(--rose);
     font-size: 42px;
+}
+
+.ban-status-label {
+    color: var(--rose);
+    vertical-align: middle;
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
 }
 
 .ban-appeal-intro {
@@ -1684,20 +1710,4 @@ a:hover {
 .appeal-result-message {
     margin-bottom: 22px;
     border-color: rgba(135, 190, 150, .35);
-}
-
-@media (max-width: 768px) {
-    .subs-user-row,
-    .admin-appeal-row {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .admin-user-actions,
-    .admin-user-actions .subs-user-form,
-    .admin-appeal-form {
-        width: 100%;
-        max-width: none;
-    }
 }

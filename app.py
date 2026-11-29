@@ -910,6 +910,11 @@ def admin_dashboard():
                            open_complaints=open_complaints, resolved_complaints=resolved_complaints,
                            open_appeals=open_appeals, reviewed_appeals=reviewed_appeals)
 
+
+####################
+# S23-28 Ban/Unban #
+####################
+
 @app.route('/ban_user', methods=['POST'])
 def ban_user():
     # Admin access only

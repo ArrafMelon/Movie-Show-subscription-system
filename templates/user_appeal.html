@@ -1,14 +1,9 @@
 <!DOCTYPE html>
 <html>
-<head>
-    <title>Ban Appeal | STREAMAX</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='home.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-</head>
+    <head>
+        <title>Ban Appeal | STREAMAX</title>
+        {% include '_base_head.html' %}
+    </head>
 <body>
     <div class="container-fluid min-vh-100 d-flex flex-column px-4 px-lg-5 py-4">
         {% include '_header.html' %}
@@ -26,62 +21,65 @@
         {% endwith %}
 
         <div class='card-design w-100 mx-auto mt-5 mb-4 p-4 ban-appeal-card'>
-            
+
             {% if is_banned %}
-                {if is_permanently_banned %}
+
+                {% if is_permanently_banned %}
                     <div class='text-center mb-4'>
                         <span class='material-symbols-outlined ban-appeal-icon'>gpp_bad</span>
                         <span class='admin-label'>ACCOUNT STATUS</span>
                         <h2 class='mt-3'>Your Account Has Been Permanently Banned</h2>
-                        <p class='ban-appeal-intro'>You cannot access STREAMAX while your account is permanently banned. This is you're third and final ban and cannot submit an appeal for a permanent ban.</p>
+                        <p class='ban-appeal-intro'>You cannot access STREAMAX while your account is permanently banned. This is your third and final ban and you cannot submit an appeal for a permanent ban.</p>
                     </div>
                 {% else %}
-                <div class='text-center mb-4'>
-                    <span class='material-symbols-outlined ban-appeal-icon'>gpp_bad</span>
-                    <span class='admin-label'>ACCOUNT STATUS</span>
-                    <h2 class='mt-3'>Your Account Has Been Banned</h2>
-                    <p class='ban-appeal-intro'>You cannot access STREAMAX while your account is banned. You can submit an appeal below for an administrator to review.</p>
-                </div>
+                    <div class='text-center mb-4'>
+                        <span class='material-symbols-outlined ban-appeal-icon'>gpp_bad</span>
+                        <span class='admin-label'>ACCOUNT STATUS</span>
+                        <h2 class='mt-3'>Your Account Has Been Banned</h2>
+                        <p class='ban-appeal-intro'>You cannot access STREAMAX while your account is banned. You can submit an appeal below for an administrator to review.</p>
+                    </div>
+                {% endif %}
 
                 <div class='ban-reason-box'>
                     <strong>Reason for ban</strong>
                     <p>{{ ban_reason or 'No reason was provided.' }}</p>
                 </div>
 
-            {% if not is_permanently_banned %}
+                {% if not is_permanently_banned %}
 
-                {% if latest_appeal and latest_appeal[2] == 1 %}
-                    <div class='appeal-pending-box'>
-                        <span class='material-symbols-outlined'>hourglass_top</span>
-                        <div>
-                            <strong>Your appeal is pending review.</strong>
-                            <p>{{ latest_appeal[1] }}</p>
-                            <small>Submitted {{ latest_appeal[4] }}</small>
+                    {% if latest_appeal and latest_appeal[2] == 1 %}
+                        <div class='appeal-pending-box'>
+                            <span class='material-symbols-outlined'>hourglass_top</span>
+                            <div>
+                                <strong>Your appeal is pending review.</strong>
+                                <p>{{ latest_appeal[1] }}</p>
+                                <small>Submitted {{ latest_appeal[4] }}</small>
+                            </div>
                         </div>
-                    </div>
-                {% else %}
-                    {% if latest_appeal and latest_appeal[2] == 3 %}
-                        <div class='appeal-result-box'>
-                            <strong>Your previous appeal was declined.</strong>
-                            <p>{{ latest_appeal[3] or 'No additional response was provided.' }}</p>
-                        </div>
-                    {% endif %}
+                    {% else %}
+                        {% if latest_appeal and latest_appeal[2] == 3 %}
+                            <div class='appeal-result-box'>
+                                <strong>Your previous appeal was declined.</strong>
+                                <p>{{ latest_appeal[3] or 'No additional response was provided.' }}</p>
+                            </div>
+                        {% endif %}
+
+                        <form method="POST" action="{{ url_for('user_appeal') }}" class='account-form'>
+                            <div class='mb-4 w-100'>
+                                <label for='appeal_text' class='form-label'>Why should your account be unbanned?</label>
+                                <textarea class='form-control' id='appeal_text' name='appeal_text' rows='6'
+                                    maxlength='2000' placeholder='Explain why you believe the ban should be reviewed...' required></textarea>
+                            </div>
+                            <button type="submit" class='btn btn-primary w-100'>Submit Appeal</button>
+                        </form>
                     {% endif %}
 
-                    <form method="POST" action="{{ url_for('user_appeal') }}" class='account-form'>
-                        <div class='mb-4 w-100'>
-                            <label for='appeal_text' class='form-label'>Why should your account be unbanned?</label>
-                            <textarea class='form-control' id='appeal_text' name='appeal_text' rows='6'
-                                maxlength='2000' placeholder='Explain why you believe the ban should be reviewed...' required></textarea>
-                        </div>
-                        <button type="submit" class='btn btn-primary w-100'>Submit Appeal</button>
-                    </form>
                 {% endif %}
-                
+
             {% else %}
                 <div class='text-center mb-4'>
                     <span class='material-symbols-outlined ban-appeal-icon'>check_circle</span>
-                    <span class='admin-label'>APPEAL RESULT</span>
+                    <span class='admin-ban-label'>APPEAL RESULT</span>
                     <h2 class='mt-3'>Your Appeal Was Approved</h2>
                     <p class='ban-appeal-intro'>An administrator approved your appeal and your STREAMAX account has been unbanned.</p>
                 </div>
