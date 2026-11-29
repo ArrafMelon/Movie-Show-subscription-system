@@ -23,6 +23,16 @@
                 <a href="/search_media" class="btn add-media-btn mb-4">Browse Movies & Shows</a>
             </div>
 
+             {% if latest_appeal and latest_appeal[0] == 2 %}
+                <div class="appeal-result-message">
+                    <span class="material-symbols-outlined">check_circle</span>
+                    <div>
+                        <strong>Your ban appeal was approved.</strong>
+                        <p>Your account has been reinstated. {{ latest_appeal[1] or '' }}</p>
+                    </div>
+                </div>
+            {% endif %}
+
             <!-- numbers -->
             <div class="row g-3">
                 <div class="col-6 col-lg-3">

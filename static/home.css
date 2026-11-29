@@ -1499,3 +1499,205 @@ a:hover {
     align-items: center;
     gap:12px;
 }
+
+
+/* User bans and appeals */
+.admin-user-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    width: 360px;
+    max-width: 58%;
+}
+
+.admin-user-actions .subs-user-form {
+    width: 100%;
+    max-width: none;
+}
+
+.admin-ban-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.admin-ban-form .form-control,
+.admin-appeal-form .form-control,
+.admin-appeal-form .form-select {
+    min-width: 0;
+    background: var(--bg-main);
+    border: 1px solid var(--border-light);
+    color: var(--cream);
+    font-size: 12px;
+}
+
+.admin-ban-form .form-control:focus,
+.admin-appeal-form .form-control:focus,
+.admin-appeal-form .form-select:focus {
+    background: var(--bg-main);
+    color: var(--cream);
+    border-color: var(--lavender);
+    box-shadow: 0 0 0 2px rgba(184, 154, 217, .15);
+}
+
+.admin-ban-btn {
+    flex-shrink: 0;
+    background: transparent;
+    border: 1px solid var(--rose);
+    color: var(--rose);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 14px;
+}
+
+.admin-ban-btn:hover {
+    background: var(--rose);
+    color: var(--bg-main);
+}
+
+.admin-ban-status {
+    padding: 10px 12px;
+    background: rgba(220, 90, 120, .08);
+    border: 1px solid rgba(220, 90, 120, .3);
+    border-radius: 8px;
+}
+
+.ban-status-label {
+    color: var(--rose);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.admin-ban-status p,
+.admin-ban-status small {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.admin-appeal-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 340px);
+    align-items: start;
+    gap: 24px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(184, 154, 217, .14);
+}
+
+.admin-appeal-text,
+.admin-appeal-response {
+    margin-top: 8px !important;
+    color: var(--cream) !important;
+    font-size: 12px !important;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.admin-appeal-response {
+    color: var(--muted) !important;
+}
+
+.admin-appeal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.admin-appeal-form .form-label {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.admin-reviewed-appeal {
+    align-items: flex-start;
+}
+
+.ban-appeal-card {
+    max-width: 620px;
+}
+
+.ban-appeal-icon {
+    display: block;
+    margin: 0 auto 14px;
+    color: var(--rose);
+    font-size: 42px;
+}
+
+.ban-appeal-intro {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.ban-reason-box,
+.appeal-result-box,
+.appeal-pending-box,
+.appeal-result-message {
+    margin-bottom: 22px;
+    padding: 16px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    color: var(--cream);
+}
+
+.ban-reason-box strong,
+.appeal-result-box strong,
+.appeal-pending-box strong,
+.appeal-result-message strong {
+    font-size: 13px;
+}
+
+.ban-reason-box p,
+.appeal-result-box p,
+.appeal-pending-box p,
+.appeal-result-message p {
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.appeal-pending-box,
+.appeal-result-message {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.appeal-pending-box .material-symbols-outlined,
+.appeal-result-message .material-symbols-outlined {
+    flex-shrink: 0;
+    margin: 0;
+    font-size: 24px;
+}
+
+.appeal-result-message {
+    margin-bottom: 22px;
+    border-color: rgba(135, 190, 150, .35);
+}
+
+@media (max-width: 768px) {
+    .subs-user-row,
+    .admin-appeal-row {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .admin-user-actions,
+    .admin-user-actions .subs-user-form,
+    .admin-appeal-form {
+        width: 100%;
+        max-width: none;
+    }
+}

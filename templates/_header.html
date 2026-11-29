@@ -10,13 +10,19 @@
             
     <nav class="nav">
         {% if session.name %}
-            <a href="/search_media">Explore</a>
+            {% if not session.is_banned %}
+                <a href="/search_media">Explore</a>
+            {% endif %}
 
             {% if session.account_type =="User"%}
-                <a href="/mywatchlist">My Watchlist</a>
-                <a href="/yourdashboard">Dashboard</a>
-                <a href="/subscription_plan_user">Subscription Plans</a>
-                <a href="/user_support">Contact Support</a>
+                {% if session.is_banned %}
+                    <a href="/user_appeal">Ban Appeal</a>
+                {% else %}
+                    <a href="/mywatchlist">My Watchlist</a>
+                    <a href="/yourdashboard">Dashboard</a>
+                    <a href="/subscription_plan_user">Subscription Plans</a>
+                    <a href="/user_support">Contact Support</a>
+                {% endif %}
             {% endif %}
 
             {% if session.account_type =="Admin"%}
@@ -24,7 +30,9 @@
                 <a href="/admindashboard">Admin Dashboard</a>
             {% endif %}
                         
-            <a href="/accmgmt">Account</a>
+            {% if not session.is_banned %}
+                <a href="/accmgmt">Account</a>
+            {% endif %}
             <a href="/logout">Logout</a>
         {% else %}
             <a href="/login">Login</a>

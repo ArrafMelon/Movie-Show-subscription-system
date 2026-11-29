@@ -25,6 +25,19 @@ connection.execute("""
     )
 """)
 
+# ban details for existing accounts without deleting everything
+user_columns = [column[1] for column in connection.execute("PRAGMA table_info(user_details)").fetchall()]
+if "is_banned" not in user_columns:
+    connection.execute("ALTER TABLE user_details ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0")
+if "ban_reason" not in user_columns:
+    connection.execute("ALTER TABLE user_details ADD COLUMN ban_reason TEXT")
+if "banned_at" not in user_columns:
+    connection.execute("ALTER TABLE user_details ADD COLUMN banned_at TEXT")
+if "ban_count" not in user_columns:
+    connection.execute("ALTER TABLE user_details ADD COLUMN ban_count INTEGER NOT NULL DEFAULT 0")
+if "is_permanently_banned" not in user_columns:
+    connection.execute("ALTER TABLE user_details ADD COLUMN is_permanently_banned INTEGER NOT NULL DEFAULT 0")
+
 # Media Table to store details for movies/ shows
 connection.execute("""
     CREATE TABLE IF NOT EXISTS media_details(
@@ -74,6 +87,22 @@ connection.execute("""
     )
 """)
 
+# table to store user ban appeals ( 1 is pending, 2 is approved and 3 is declined)
+connection.execute("""
+    CREATE TABLE IF NOT EXISTS user_appeals(
+    appeal_id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    appeal_text TEXT NOT NULL,
+    status INTEGER NOT NULL DEFAULT 1 CHECK (status IN (1,2,3)),
+    admin_response TEXT,
+    submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES user_details(id)
+    )
+""")
+# checks for unique pending appeals per user (only 1 pending appeal per user at a time)
+connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_user_appeals_pending ON user_appeals(user_id) WHERE status=1")
+
 # add default prices if subscription_details is empty(won't be overwritten by any other changes admin makes)
 connection.execute("INSERT OR IGNORE INTO subscription_details (subscription_type, subscription_price) VALUES (1, 7.99)")
 connection.execute("INSERT OR IGNORE INTO subscription_details (subscription_type, subscription_price) VALUES (2, 12.99)")
@@ -83,6 +112,26 @@ connection.close()
 # Flask app
 app = Flask(__name__)
 app.secret_key = "secret-key"
+
+# checks if someone is already banned before every request and if they are they can submit a appeal or log out only, otherwise they are redirected to the appeal page 
+@app.before_request
+def check_user_ban():
+    # banned users can only review their ban, submit an appeal or log out
+    if session.get("id") and session.get("account_type") == "User":
+        connection = sqlite3.connect("subscription.db")
+        user_status = connection.execute("SELECT is_banned FROM user_details WHERE id=? AND account_type='User'",
+                                         (session["id"],)).fetchone()
+        connection.close()
+
+        if user_status is None:
+            session.clear()
+        elif user_status[0] == 1:
+            session["is_banned"] = True
+            if request.endpoint not in ("user_appeal", "logout", "static"):
+                return redirect(url_for("user_appeal"))
+        else:
+            session.pop("is_banned", None)
+
 @app.route('/')
 def page():
     return render_template("homepage.html")
@@ -588,18 +637,18 @@ def remove_watchlist():
         return redirect(url_for("my_watchlist"))
     user_id = session["id"]
 
-    # adding watchlisted media onto users watchlist
+        # adding watchlisted media onto users watchlist
     connection = sqlite3.connect("subscription.db")
-        
+            
     connection.execute("DELETE FROM user_watchlist WHERE user_id=? and media_id=?",
-                (session["id"],media_id))
+                    (session["id"],media_id))
     connection.commit()
-        #message="Removed from your watchlist"
-        
+            #message="Removed from your watchlist"
+            
     all_media = connection.execute("SELECT media_details.* FROM user_watchlist JOIN media_details ON user_watchlist.media_id=media_details.media_id WHERE user_watchlist.user_id=?",
-                                           (user_id,)).fetchall()
+                                            (user_id,)).fetchall()
     connection.close()
-        
+            
     flash("Removed from your watchlist", 'success')
     return redirect(url_for("my_watchlist"))
 
@@ -734,6 +783,9 @@ def user_dashboard():
     # media the user is not subscribed to yet
     other_media = connection.execute("SELECT * FROM media_details WHERE media_id NOT IN (SELECT media_id FROM user_watchlist WHERE user_id=?)",
                                      (session["id"],)).fetchall()
+    # latest ban appeal result, if the user has submitted one
+    latest_appeal = connection.execute("SELECT status, admin_response, submitted_at FROM user_appeals WHERE user_id=? ORDER BY appeal_id DESC LIMIT 1",
+                                       (session["id"],)).fetchone()
     connection.close()
 
     # counting movies, shows, watch time and genres
@@ -806,9 +858,14 @@ def admin_dashboard():
     all_users = connection.execute("SELECT id, name, email, subscription_type FROM user_details WHERE account_type='User' ORDER BY id").fetchall()
     #connection.close()
     
+     # ban appeals submitted by users (newest first)
+    all_appeals = connection.execute("SELECT user_appeals.appeal_id, user_appeals.user_id, user_appeals.appeal_text, user_appeals.status, user_appeals.admin_response, user_appeals.submitted_at, user_details.name, user_details.email FROM user_appeals JOIN user_details ON user_appeals.user_id=user_details.id ORDER BY user_appeals.appeal_id DESC").fetchall()
+
     # complaints submitted by users (newest first)
     all_complaints = connection.execute("SELECT contact_support.complaint_id, contact_support.user_email, contact_support.user_complaint, contact_support.status, user_details.name FROM contact_support LEFT JOIN user_details ON contact_support.user_id=user_details.id ORDER BY contact_support.complaint_id DESC").fetchall()
     connection.close()
+    open_appeals = [a for a in all_appeals if a[3] == 1]
+    reviewed_appeals = [a for a in all_appeals if a[3] in (2,3)]
     open_complaints = [c for c in all_complaints if c[3] == 1]
     resolved_complaints = [c for c in all_complaints if c[3] == 2]
 
@@ -850,8 +907,160 @@ def admin_dashboard():
                            top_genres=top_genres, max_genre_subs=max_genre_subs,
                            recent_media=recent_media, no_subs=no_subs[:5],
                            new_members=new_members, plan_prices=plan_prices, all_users=all_users,
-                           open_complaints=open_complaints, resolved_complaints=resolved_complaints)
+                           open_complaints=open_complaints, resolved_complaints=resolved_complaints,
+                           open_appeals=open_appeals, reviewed_appeals=reviewed_appeals)
 
+@app.route('/ban_user', methods=['POST'])
+def ban_user():
+    # Admin access only
+    login_response=require_login()
+    if login_response is not None: return login_response
+    if session['account_type'] != 'Admin': return redirect(url_for('user_dashboard'))
+
+    try:
+        user_id = int(request.form['user_id'])
+    except (ValueError, KeyError): return redirect(url_for('admin_dashboard') + '#users')
+
+    ban_reason = request.form.get('ban_reason', '').strip()
+    if not ban_reason:
+        flash("A reason is required before banning a user")
+        return redirect(url_for('admin_dashboard') + '#users')
+
+    connection = sqlite3.connect('subscription.db')
+
+    user = connection.execute("SELECT ban_count, is_permanently_banned FROM user_details WHERE id=? AND account_type='User' AND is_banned=0",
+                              (user_id,)).fetchone()
+
+    if user is None:
+        connection.close()
+        flash("User could not be banned. They may already be banned or the account does not exist.")
+        return redirect(url_for('admin_dashboard') + '#users')
+
+    new_ban_count = user[0] + 1
+
+    if new_ban_count >= 3:
+        connection.execute("UPDATE user_details SET is_banned=1, ban_count=?, is_permanently_banned=1, ban_reason=?, banned_at=CURRENT_TIMESTAMP WHERE id=?",
+                           (new_ban_count, ban_reason[:500], user_id))
+        flash("User has received their third ban and is now permanently banned.")
+    else:
+        connection.execute("UPDATE user_details SET is_banned=1, ban_count=?, ban_reason=?, banned_at=CURRENT_TIMESTAMP WHERE id=?",
+                           (new_ban_count, ban_reason[:500], user_id))
+        flash("User has been banned. They can submit an appeal from their account.", "Success")
+
+    connection.commit()
+    connection.close()
+
+    return redirect(url_for('admin_dashboard') + '#users')
+
+
+@app.route('/user_appeal', methods=['GET', 'POST'])
+def user_appeal():
+    # Only loggedin regular users can view or submit a ban appeal
+    login_response=require_login()
+    if login_response is not None: return login_response
+    if session.get('account_type') != 'User': return redirect(url_for('admin_dashboard'))
+
+    connection = sqlite3.connect('subscription.db')
+    user_status = connection.execute("SELECT is_banned, ban_reason, is_permanently_banned, ban_count FROM user_details WHERE id=? AND account_type='User'",
+                                 (session['id'],)).fetchone()
+    if user_status is None:
+        connection.close()
+        session.clear()
+        return redirect(url_for('login'))
+
+    latest_appeal = connection.execute("SELECT appeal_id, appeal_text, status, admin_response, submitted_at, reviewed_at FROM user_appeals WHERE user_id=? ORDER BY appeal_id DESC LIMIT 1",
+                                       (session['id'],)).fetchone()
+
+    if request.method == 'POST':
+        if user_status[0] != 1:
+            connection.close()
+            flash("Your account is no longer banned.", "Success")
+            return redirect(url_for('user_dashboard'))
+            
+        if user_status[2] == 1:
+            connection.close()
+            flash("Your account has been permanently banned. Appeals are no longer available.")
+            return redirect(url_for('user_appeal'))
+
+        appeal_text = request.form.get('appeal_text', '').strip()
+        
+        if not appeal_text:
+            connection.close()
+            flash("Please explain why you are appealing the ban")
+            return redirect(url_for('user_appeal'))
+
+        pending_appeal = connection.execute("SELECT appeal_id FROM user_appeals WHERE user_id=? AND status=1",
+                                            (session['id'],)).fetchone()
+        if pending_appeal:
+            connection.close()
+            flash("You already have an appeal waiting for review")
+            return redirect(url_for('user_appeal'))
+
+        connection.execute("INSERT INTO user_appeals (user_id, appeal_text) VALUES (?, ?)",
+                           (session['id'], appeal_text[:2000]))
+        connection.commit()
+        connection.close()
+        flash("Your appeal has been submitted")
+        return redirect(url_for('user_appeal'))
+
+    connection.close()
+    if user_status[0] != 1 and (latest_appeal is None or latest_appeal[2] != 2):
+        return redirect(url_for('user_dashboard'))
+
+    return render_template("user_appeal.html", is_banned=bool(user_status[0]),
+                       ban_reason=user_status[1], latest_appeal=latest_appeal,
+                       is_permanently_banned=bool(user_status[2]), ban_count=user_status[3])
+
+
+@app.route('/review_user_appeal', methods=['POST'])
+def review_user_appeal():
+    # Admin access only
+    login_response=require_login()
+    if login_response is not None: return login_response
+    if session['account_type'] != 'Admin': return redirect(url_for('user_dashboard'))
+
+    try:
+        appeal_id = int(request.form['appeal_id'])
+    except (ValueError, KeyError): return redirect(url_for('admin_dashboard') + '#support')
+
+    decision = request.form.get('decision', '')
+    admin_response = request.form.get('admin_response', '').strip()
+    if decision not in ('approve', 'decline'):
+        flash("Please select a valid appeal decision")
+        return redirect(url_for('admin_dashboard') + '#support')
+    if not admin_response:
+        flash("Please include a response to the user's appeal")
+        return redirect(url_for('admin_dashboard') + '#support')
+
+    appeal_status = 2 if decision == 'approve' else 3
+
+    connection = sqlite3.connect('subscription.db')
+    appeal = connection.execute("SELECT user_appeals.user_id, user_details.is_permanently_banned FROM user_appeals JOIN user_details ON user_appeals.user_id=user_details.id WHERE user_appeals.appeal_id=? AND user_appeals.status=1",
+                            (appeal_id,)).fetchone()
+
+    if appeal is None:
+        connection.close()
+        flash("This appeal has already been reviewed")
+        return redirect(url_for('admin_dashboard') + '#support')
+
+    if appeal[1] == 1:
+        connection.close()
+        flash("This user has been permanently banned. Their ban cannot be reversed through an appeal.")
+        return redirect(url_for('admin_dashboard') + '#support')  
+      
+    connection.execute("UPDATE user_appeals SET status=?, admin_response=?, reviewed_at=CURRENT_TIMESTAMP WHERE appeal_id=? AND status=1",
+                       (appeal_status, admin_response[:1000], appeal_id))
+    if decision == 'approve':
+        connection.execute("UPDATE user_details SET is_banned=0, ban_reason=NULL, banned_at=NULL WHERE id=? AND account_type='User'",
+                           (appeal[0],))
+    connection.commit()
+    connection.close()
+
+    if decision == 'approve':
+        flash("Appeal approved. The user's account has been unbanned.", "Success")
+    else:
+        flash("Appeal declined. The user's account remains banned.", "Success")
+    return redirect(url_for('admin_dashboard') + '#support')
 
 ##########################################################
 # S21-22  - Subscription pricing and sub changes (Admin) #

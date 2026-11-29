@@ -277,7 +277,8 @@
                                     <span class="subs-user-name">{{user[1]}}</span>
                                     <p>{{ user[2]}}</p>
                                 </div>
-
+                                
+                                <div class="admin-user-actions">
                                 <form method='POST' action="{{url_for('update_user_subscription')}}"
                                     class="subs-user-form" data-user-name="{{user[1]}}" onsubmit="return confirmUserSubscription(this)">
                                 
@@ -289,8 +290,24 @@
                                     </select>
 
                                     <button type='submit' class='btn subs-save-btn'>Save</button>
-
                                 </form>
+                                    
+                                {% if user[4] == 1 %}
+                                        <div class="admin-ban-status">
+                                            <span class="ban-status-label">Banned</span>
+                                            <p>{{ user[5] or 'No reason provided' }}</p>
+                                            <small>Banned {{ user[6] }}</small>
+                                        </div>
+                                    {% else %}
+                                        <form method='POST' action="{{ url_for('ban_user') }}" class="admin-ban-form"
+                                            onsubmit="return confirm('Are you sure you want to ban this user?')">
+                                            <input type='hidden' name='user_id' value="{{ user[0] }}">
+                                            <input type='text' name='ban_reason' class='form-control' maxlength='500'
+                                                placeholder='Reason for ban...' required>
+                                            <button type='submit' class='btn admin-ban-btn'>Ban User</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
                             </div>
                         {% else %}
                             <p class='dash-empty'>No registered users yet.</p>
@@ -368,6 +385,61 @@
                 <!-- SUPPORT -->
                 <section class='tab-pane fade' id='support' role='tabpanel'
                     aria-labelledby='support-tab' tabindex='0'>
+
+                    <!-- user ban appeals -->
+                    <div class="dash-panel mt-4" id="appeals">
+                        <div class='dash-panel-head'>
+                            <div>
+                                <h3>Ban Appeals</h3>
+                                <p>{{ open_appeals|length }} waiting for review. Approving an appeal will unban the user.</p>
+                            </div>
+                        </div>
+
+                        {% for appeal in open_appeals %}
+                            <div class="admin-appeal-row">
+                                <div class='subs-user-info'>
+                                    <span class="subs-user-name">{{ appeal[6] }}</span>
+                                    <p class="mb-1">{{ appeal[7] }} | Appeal #{{ appeal[0] }} | Submitted {{ appeal[5] }}</p>
+                                    <p class="admin-appeal-text">{{ appeal[2] }}</p>
+                                </div>
+
+                                <form method='POST' action="{{ url_for('review_user_appeal') }}" class="admin-appeal-form">
+                                    <input type='hidden' name='appeal_id' value="{{ appeal[0] }}">
+                                    <label class='form-label'>Decision</label>
+                                    <select name='decision' class='form-select' required>
+                                        <option value='approve'>Approve and Unban</option>
+                                        <option value='decline'>Decline Appeal</option>
+                                    </select>
+                                    <label class='form-label'>Response to User</label>
+                                    <textarea name='admin_response' class='form-control' rows='3' maxlength='1000'
+                                        placeholder='Explain your decision...' required></textarea>
+                                    <button type='submit' class='btn subs-save-btn'>Submit Decision</button>
+                                </form>
+                            </div>
+                        {% else %}
+                            <div class='admin-empty-state'>
+                                <span class='material-symbols-outlined'>check_circle</span>
+                                <h4>No Pending Ban Appeals</h4>
+                                <p>There are no appeals waiting for review.</p>
+                            </div>
+                        {% endfor %}
+
+                        {% if reviewed_appeals %}
+                            <details class="mt-3">
+                                <summary>Reviewed appeals ({{ reviewed_appeals|length }})</summary>
+                                {% for appeal in reviewed_appeals %}
+                                    <div class="subs-user-row admin-reviewed-appeal">
+                                        <div class='subs-user-info'>
+                                            <span class="subs-user-name">{{ appeal[6] }} - {{ 'Approved' if appeal[3] == 2 else 'Declined' }}</span>
+                                            <p class="mb-1">{{ appeal[7] }} | Appeal #{{ appeal[0] }} | Submitted {{ appeal[5] }}</p>
+                                            <p class="admin-appeal-text">{{ appeal[2] }}</p>
+                                            <p class="admin-appeal-response">Admin response: {{ appeal[4] or 'No response provided' }}</p>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </details>
+                        {% endif %}
+                    </div>
 
                     <!-- user complaints -->
                     <div class="dash-panel mt-4" id="complaints">
