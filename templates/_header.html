@@ -33,7 +33,7 @@
             {% if not session.is_banned %}
                 <a href="{{url_for('account_management')}}">Account</a>
             {% endif %}
-            <a href="{{url_for('logout')}}">Logout</a>
+        <a href="{{url_for('logout')}}">Logout</a>
         {% else %}
             <a href="{{url_for('login')}}">Login</a>
             <a href="{{url_for('register')}}">Register</a>
