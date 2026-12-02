@@ -669,6 +669,8 @@ def subscription_plan():
     connection.close()
 
     if request.method=="POST":
+        if not request.form.get('subscription_type'):
+            return render_template("subscription_plans.html", message="Please select a subscription plan", sub_prices=sub_prices)
         try:
             subscription_type = int(request.form.get("subscription_type", ""))
         except(ValueError, TypeError):
